@@ -55,14 +55,17 @@ import PagerViewNativeComponent, {
  * ```
  */
 
-export class PagerView extends React.Component<NativeProps> {
+export interface PagerViewProps extends Omit<NativeProps, 'layoutDirection'> {
+  layoutDirection?: NativeProps['layoutDirection'] | 'locale';
+}
+
+export class PagerView extends React.Component<PagerViewProps> {
   private isScrolling = false;
   pagerView: React.ElementRef<typeof PagerViewNativeComponent> | null = null;
 
   private get deducedLayoutDirection() {
     if (
       !this.props.layoutDirection ||
-      //@ts-ignore fix it
       this.props.layoutDirection === 'locale'
     ) {
       return I18nManager.isRTL ? 'rtl' : 'ltr';
@@ -77,13 +80,6 @@ export class PagerView extends React.Component<NativeProps> {
     if (this.props.onPageScroll) {
       this.props.onPageScroll(e);
     }
-
-    // Not implemented on iOS yet
-    if (Platform.OS === 'android') {
-      if (this.props.keyboardDismissMode === 'on-drag') {
-        Keyboard.dismiss();
-      }
-    }
   };
 
   private _onPageScrollStateChanged = (
@@ -92,7 +88,16 @@ export class PagerView extends React.Component<NativeProps> {
     if (this.props.onPageScrollStateChanged) {
       this.props.onPageScrollStateChanged(e);
     }
-    this.isScrolling = e.nativeEvent.pageScrollState === 'dragging';
+    const isDragging = e.nativeEvent.pageScrollState === 'dragging';
+    if (
+      isDragging &&
+      !this.isScrolling &&
+      Platform.OS === 'android' &&
+      this.props.keyboardDismissMode === 'on-drag'
+    ) {
+      Keyboard.dismiss();
+    }
+    this.isScrolling = isDragging;
   };
 
   private _onPageSelected = (
@@ -154,9 +159,9 @@ export class PagerView extends React.Component<NativeProps> {
         style={[
           this.props.style,
           Platform.OS === 'ios' && this.props.pageMargin
-            ? {
-                marginHorizontal: -this.props.pageMargin / 2,
-              }
+            ? this.props.orientation === 'vertical'
+              ? { marginVertical: -this.props.pageMargin / 2 }
+              : { marginHorizontal: -this.props.pageMargin / 2 }
             : null,
         ]}
         layoutDirection={this.deducedLayoutDirection}
@@ -166,7 +171,8 @@ export class PagerView extends React.Component<NativeProps> {
         onMoveShouldSetResponderCapture={this._onMoveShouldSetResponderCapture}
         children={childrenWithOverriddenStyle(
           this.props.children,
-          this.props.pageMargin
+          this.props.pageMargin,
+          this.props.orientation ?? 'horizontal'
         )}
       />
     );

@@ -3,15 +3,21 @@ import { StyleSheet, View } from 'react-native';
 
 export const childrenWithOverriddenStyle = (
   children?: ReactNode,
-  pageMargin = 0
+  pageMargin = 0,
+  orientation: 'horizontal' | 'vertical' = 'horizontal'
 ) => {
   return Children.map(children, (child) => {
+    if (child == null) {
+      return null;
+    }
     const element = child as React.ReactElement<any>;
     return (
       <View
         style={[
           StyleSheet.absoluteFill,
-          { marginRight: pageMargin / 2, marginLeft: pageMargin / 2 },
+          orientation === 'vertical'
+            ? { marginTop: pageMargin / 2, marginBottom: pageMargin / 2 }
+            : { marginRight: pageMargin / 2, marginLeft: pageMargin / 2 },
         ]}
         collapsable={false}
       >

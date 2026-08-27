@@ -3,9 +3,13 @@ import { StyleSheet, View } from 'react-native';
 
 export const childrenWithOverriddenStyle = (
   children?: ReactNode,
-  _pageMargin = 0
+  _pageMargin = 0,
+  _orientation: 'horizontal' | 'vertical' = 'horizontal'
 ) => {
   return Children.map(children, (child) => {
+    if (child == null) {
+      return null;
+    }
     const element = child as React.ReactElement<any>;
     return (
       <View style={StyleSheet.absoluteFill} collapsable={false}>
